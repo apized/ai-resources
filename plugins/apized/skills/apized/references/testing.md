@@ -141,14 +141,15 @@ class IntegrationTests extends SpringBootTestServer { }
 
 Java versions, Gradle versions, JUnit Vintage, `@MicronautTest`, and test annotation processors depend on the application's tested toolchain; they are not universal Apized framework requirements. If a project uses a JUnit 4 `@RunWith(Cucumber.class)` runner, retain JUnit Vintage as required by that project's dependency graph. Record the exact configuration as a reproducible project recipe rather than presenting it as framework-wide guidance.
 
-For Micronaut, use the test bootstrap established by your application/version; do not combine incompatible bootstraps blindly. Concrete Java test beans—including resolvers, controllers, mocks, and behaviours—need a Micronaut bean annotation such as `@Singleton` or `@Controller` **and** generated bean metadata. Add the Java test annotation processor:
+For Micronaut, use the test bootstrap established by your application/version; do not combine incompatible bootstraps blindly. Concrete Java test beans—including resolvers, controllers, mocks, and behaviours—need a Micronaut bean annotation such as `@Singleton` or `@Controller` **and** generated bean metadata. Ensure the Java test annotation processor is present; add it only if the existing build does not already supply it:
 
 ```gradle
 dependencies {
-  testImplementation "org.apized:micronaut-test:$apizedVersion"
   testAnnotationProcessor "io.micronaut:micronaut-inject-java"
 }
 ```
+
+Use the engine-matched Apized test module, but check the resolved `testImplementation` dependencies before declaring it: the inspected 2.0.4-SNAPSHOT development plugin adds it automatically. For other releases, verify the plugin; if it is absent, declare the matching module with a version or platform constraint appropriate to that release. See [Gradle setup](../SKILL.md#gradle-setup-consumer-project) for version and BOM release caveats. The example above is a project-specific processor setup, not proof that the development BOM resolves or executes this third-party processor.
 
 Replace the **concrete** production resolver class (for example, `SharedAuthUserResolver.class` or `DBUserResolver.class`), never `UserResolver.class`:
 

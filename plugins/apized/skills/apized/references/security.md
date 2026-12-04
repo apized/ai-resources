@@ -71,7 +71,13 @@ public class DBUserResolver implements UserResolver {
 
 > **Deployment requirement:** Ensure exactly one effective resolver is selected by the DI container. In Micronaut, replace `MemoryUserResolver.class`; in Spring, make the production resolver primary or explicitly exclude the memory resolver. Test that an invalid or missing token does not resolve to an administrator.
 
-### Integrating apized-auth
+## Package repository credentials
+
+Historical versions of both Apized Gradle plugins embedded a GitHub Packages credential, and Git history contains other earlier credentials. Treat all affected credentials as exposed: their owners should revoke or rotate them, then use consumer-provided, least-privilege package-read credentials. Removing values from current source does not remove them from history, tags, clones, caches, or published artifacts. Never reproduce credential values in documentation, tests, or logs.
+
+The 2.0.4-SNAPSHOT development implementation no longer supplies embedded credentials and both plugins add the Apized GitHub Packages repository. Configure that existing repository with credentials from environment variables or Gradle properties when authentication is required rather than assuming a duplicate repository declaration is necessary. Verify the behavior for the selected release and avoid committing credentials.
+
+## Integrating apized-auth
 
 Distinguish the application-side apized-auth HTTP client from the separate identity service it calls. For the intended release, inspect the versioned upstream build and publication configuration to identify the client artifact and its repository; verify that the exact artifact and version can actually be resolved. Do not assume Maven Central availability or treat a coordinate inferred from source as proof of publication.
 
