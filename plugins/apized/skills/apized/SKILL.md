@@ -60,6 +60,8 @@ When implementing a model, **start with the Apized integration suite**: choose t
 
 ## Gradle Setup (consumer project)
 
+Follow the target project's existing version-management convention. If it uses a Gradle version catalog, share version references there for the Apized plugin and directly declared framework modules when the chosen release requires alignment; centralize other explicitly declared versions, such as Spock and Testcontainers, according to the same convention. A catalog is useful, not an Apized requirement. When centralizing dependency declarations in a catalog, use versionless library aliases for dependencies managed by an existing platform or BOM; do not pin versions just to add aliases. Avoid duplicating or overriding versions already managed by a plugin or BOM without a reason, and verify the actual resolved dependency graph. Treat the apized-auth release version separately rather than assuming it matches the framework; verify compatibility and artifact availability as described in [Security](references/security.md).
+
 **Micronaut:**
 ```gradle
 plugins {
