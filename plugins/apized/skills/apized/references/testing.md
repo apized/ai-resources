@@ -84,7 +84,11 @@ src/test/resources/
   payloads/...                           # optional request/response fixtures
 ```
 
-Keep reusable CRUD, login, context, mock-expectation, and response assertions in the framework's built-in steps. Add focused project steps for domain workflows, custom endpoints, or necessary assertions the installed glue cannot express.
+**Built-in steps first:** Before adding project glue, inspect the installed Apized test module's registered steps and compare similar [apized-auth features](https://github.com/apized/auth/tree/main/server/src/test/resources/features). Use built-in steps for supported fixture setup, generated CRUD, login, response fields, collections and validation errors. Do not add resource-specific wrappers that merely rename these operations or duplicate their assertions.
+
+Add a narrow, reusable custom step only for a demonstrated gap in the installed version, such as an unsupported query operation or a credential-free request that existing helpers cannot safely express. Record custom responses in the shared integration context where appropriate so built-in assertions inspect the current response. Preserve exact HTTP status checks with a minimal assertion or focused supplemental test if built-in steps cannot express them; generic success/failure is not equivalent. A token for an `anonymous` fixture is not a credential-free request.
+
+Before handoff, review each custom step and state what the installed framework cannot already do; remove redundant steps and run the affected features.
 
 ### Organize features and plan coverage by action
 
