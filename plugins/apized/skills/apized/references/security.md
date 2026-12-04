@@ -71,6 +71,14 @@ public class DBUserResolver implements UserResolver {
 
 > **Deployment requirement:** Ensure exactly one effective resolver is selected by the DI container. In Micronaut, replace `MemoryUserResolver.class`; in Spring, make the production resolver primary or explicitly exclude the memory resolver. Test that an invalid or missing token does not resolve to an administrator.
 
+### Integrating apized-auth
+
+Distinguish the application-side apized-auth HTTP client from the separate identity service it calls. For the intended release, inspect the versioned upstream build and publication configuration to identify the client artifact and its repository; verify that the exact artifact and version can actually be resolved. Do not assume Maven Central availability or treat a coordinate inferred from source as proof of publication.
+
+Compare the client's Apized dependency version with the application's version, inspect the resolved dependency tree, and verify runtime behavior rather than assuming compatibility. If package access or resolution is blocked, report the exact repository, version, and failure without exposing credentials. Preserve existing fail-closed security guards; do not silently copy or reimplement the client.
+
+Test which resolver the container selects and exercise real HTTP authentication with valid, missing, invalid, and authenticated-but-forbidden credentials, as well as an unavailable identity service. Verify failures remain fail-closed; synthetic resolver tests alone do not prove this integration. Before production, inspect the version's actual request paths and assess any tokens in those paths against application, proxy, access-log, tracing, and observability logging; prevent sensitive values from being recorded.
+
 You can also execute code as a specific user via `userResolver.runAs()`:
 
 ```java
