@@ -25,6 +25,7 @@ First inspect the target project's Apized version, engine, Gradle configuration,
 ## Essential guardrails
 
 - `@Apized` generates configured layers at compile time. Prefer generated CRUD, model drilling and extensions before custom endpoints; never edit generated sources. Confirm exact capabilities against the installed version.
+- In Java examples and implementations, prefer imports and short names over inline fully qualified names; use fully qualified names when needed to disambiguate.
 - Replace or exclude the permissive `MemoryUserResolver` in deployed environments; enforce fail-closed authorization and test distinct authenticated identities and genuinely credential-free requests. For ownership, prefer built-in `@Owner` permission inference and existing trusted assignment over custom behaviours or enrichers; verify the exact policy and version in [Security](references/security.md#1-owner). Do not invent ownership policies or assume nested model drilling independently authorizes related data.
 - Never edit a Flyway migration already applied to a shared or reused database. Add a follow-on migration; recreate only databases confirmed disposable.
 - Prove generated CRUD with an authorized HTTP mutation and subsequent persisted read, plus policy-specific denial; compilation or a blocked request alone is not proof of the pipeline. Use the project's Apized Cucumber integration suite and a disposable production-family database.
