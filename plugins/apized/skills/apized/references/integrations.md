@@ -28,11 +28,28 @@ public class Order extends BaseModel {
 }
 ```
 
-A federated reference type must be a `Model` and use `@Federated` (plus framework serialization annotations such as `@Serdeable` in Micronaut). It is not an `@Entity`/`@Apized` local resource.
+A federated **reference type** must be a `Model` and use `@Federated` (plus framework serialization annotations such as `@Serdeable` in Micronaut). It is not an `@Entity`/`@Apized` local resource. Scalar UUID references are a separate supported source-level pattern described below.
 
 When a client requests `?fields=catalogItem.name`, apized calls the remote catalog service to resolve `CatalogItem` and inlines the result.
 
 Federation currently resolves reads only. A local generated `POST`/`PUT`/`DELETE` does not forward a federated field's mutations to the remote service; send those requests to the owning service instead.
+
+### Scalar owner federation
+
+**Security prerequisite:** In the inspected 2.0.6 Micronaut path, nested client-selected fields are forwarded to the remote service using configured federation credentials, and its response is parsed as a generic map. A minimal local federated DTO does not whitelist remote response fields. The inspected `BaseModel` already annotates inherited `createdBy` and `lastUpdatedBy` UUIDs for auth federation, so audit those inherited fields as well; their actual exposure depends on the target serializer, selected fields and policy. The downstream auth service may protect sensitive data: verify its actual authorization and projection using the exact federation credentials and distinct callers before enabling expansion. Test sensitive field selections and wildcard/nested requests with least-privilege callers and inspect actual responses and outbound requests; do not assume either exposure or protection without that evidence.
+
+The inspected Micronaut serialization and resolver source supports a scalar UUID target, as demonstrated by `BaseModel.createdBy`. Only after the security prerequisite is met, a model can combine a persisted scalar owner and a federated read without introducing a local user entity:
+
+```java
+@JsonProperty(access = JsonProperty.Access.READ_ONLY)
+@Owner(actions = {Action.GET}) // configure only the accepted ownership actions
+@Federation(value = "auth", type = "User", uri = "/auth/users/{id}")
+private UUID ownerId;
+```
+
+In the inspected 2.0.6 source, `?fields=ownerId.name` invokes the remote resolver, which maps a scalar target to `{id}` and appends the requested fields; without subfields the target remains a UUID. The owner permission enricher separately reads the stored UUID. `@JsonIgnore` suppresses serialization and thus expansion; `READ_ONLY` is intended to expose the value without accepting input. Test the actual version, generated serializer, GET/LIST response shape, persisted owner and create/update spoof attempts, including privileged users. This is source inspection, not proof of runtime behavior or that remote fields are safe to expose.
+
+Configure the `auth` federation alias with a base URL such that `baseUrl + uri` produces the actual remote path exactly once. The resolver uses configured headers or a service-token fallback, not necessarily the caller's identity; enforce least privilege, assess remote field authorization, and test with distinct callers. In the inspected source, remote errors are logged and resolution falls back to the original target; it does not check HTTP status before parsing. Exercise missing configuration, denied/malformed/failed upstream responses, timeouts, sensitive logs and fallback behavior; do not assume fail-closed expansion or successful federation from an HTTP 200 on the local endpoint.
 
 ### Configuration
 
