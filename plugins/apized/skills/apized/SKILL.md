@@ -29,10 +29,11 @@ First inspect the target project's Apized version, engine, Gradle configuration,
 - Never edit a Flyway migration already applied to a shared or reused database. Add a follow-on migration; recreate only databases confirmed disposable.
 - Prove generated CRUD with an authorized HTTP mutation and subsequent persisted read, plus policy-specific denial; compilation or a blocked request alone is not proof of the pipeline. Use the project's Apized Cucumber integration suite and a disposable production-family database.
 - Behavior-supplied persisted fields must be marked touched using model property names. Protect secrets from responses, audit/events and logs.
+- Validate configured server and management TCP ports within 0–65535 (port 0 requests an ephemeral port where supported); verify bind addresses and collisions. Treat local database/auth defaults, including empty tokens, as development-only: deployed configurations must use appropriate secrets and fail closed. Run the project's YAML lint via its existing check task if configured; do not assume Apized supplies one.
 
 ## Project layout and model workflow
 
-**Recommendation, not an Apized naming requirement:** group each domain API under a cohesive package, as the auth application does with `api.role`, `api.user`, and `api.apikey`. `api.plan` below is illustrative; package names do not themselves enable generated CRUD. Keep application/component scanning and entity discovery configured for your chosen packages.
+**Recommendation, not an Apized naming requirement:** group each domain API under a cohesive package, as the auth application does with `api.role`, `api.user`, and `api.apikey`. A mature consumer, Vivi (Apized 1.x), also colocates models and extensions by domain and groups lifecycle handlers in a `behaviour/` subpackage; this is an organizational example, not a framework requirement or evidence of current-version behavior. `api.plan` below is illustrative; package names do not themselves enable generated CRUD. Keep application/component scanning and entity discovery configured for your chosen packages.
 
 ```text
 src/main/java/com/example/app/

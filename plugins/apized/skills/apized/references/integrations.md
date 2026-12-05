@@ -148,6 +148,31 @@ public void chargeCard(UUID orderId, BigDecimal amount) { ... }
 
 `TraceKind` values: `INTERNAL` (default), `SERVER`, `CLIENT`, `PRODUCER`, `CONSUMER`.
 
+### Micronaut Logback and OpenTelemetry logs
+
+For the inspected Apized 2.0.6 Micronaut module, opt in to `org.apized:micronaut-tracing` and ensure `ch.qos.logback:logback-classic` is on the runtime classpath. The tracing module declares Logback compile-only; use the application's existing Micronaut/platform-managed version where available, and inspect the resolved runtime graph. The Apized BOM manages Apized modules, not third-party Logback. Match the tracing module to the chosen framework version and verify its published artifact.
+
+A minimal `src/main/resources/logback.xml` attaches both console and Apized's appender (adapt the existing logging configuration rather than replacing it blindly):
+
+```xml
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} trace_id=%X{trace_id} span_id=%X{span_id} - %msg%n</pattern></encoder>
+  </appender>
+  <appender name="OTEL" class="org.apized.micronaut.tracing.OpenTelemetryAppender"/>
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="OTEL"/>
+  </root>
+</configuration>
+```
+
+The console pattern reads trace and span IDs from MDC; it does not populate them. Verify the target runtime's OpenTelemetry/MDC integration and correlation within an active request; IDs may be empty without it.
+
+In the inspected version, `LoggingConfiguration` activates when `micronaut.otel.enabled=true` and installs the log SDK on server startup; it reads `micronaut.application.name`, `otel.exporter.otlp.endpoint`, `otel.exporter.otlp.key` and `otel.exporter.otlp.instance`, using a gRPC exporter with an `api-key` header. Supply deployment-specific configuration and secrets externally, verify the collector protocol and the selected version's requirements, and avoid assuming log export and tracing share initialization. Startup logging may precede SDK installation.
+
+**Before real credentials:** an auth client may place bearer tokens in URL paths, and the inspected Micronaut `SecurityFilter` logs resolver exceptions including messages and stack traces. Check and redact application and proxy/access logs, OpenTelemetry logs and traces end-to-end; do not emit secrets or full sensitive URLs. With synthetic non-secret markers, verify Logback loads both appenders and console output, then verify the collector actually receives the intended records without credentials. A loaded appender or successful startup alone does not prove export.
+
 Requires a `Tracer` bean in the context (e.g. via the OpenTelemetry SDK). If no `Tracer` bean is present the interceptor is inactive.
 
 ---

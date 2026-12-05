@@ -224,6 +224,8 @@ End-to-end validation:
 
 Use a custom enricher only for a policy not already supplied by `@Owner` or existing permissions. This illustrative owner check demonstrates the extension API; for ordinary single-owner access, use `@Owner` instead.
 
+**Mandatory invariants are not inferred grants.** In the inspected [permission check](https://github.com/apized/apized/blob/2.0.6/core/src/main/java/org/apized/core/security/CheckPermissionBehaviour.java), enrichers run only when the user's existing permission does not already allow the action. Enforce required tenant, route/body consistency and other invariants in a separately verified execution path that also runs for direct, role-based and wildcard grants. Test those invariants over HTTP with both least-privilege and privileged users, including deserialization-time access; confirm the target release's interception and transaction boundaries.
+
 **Micronaut:**
 ```java
 @Singleton

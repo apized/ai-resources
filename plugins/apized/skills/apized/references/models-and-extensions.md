@@ -82,7 +82,7 @@ public class ProductServiceExtension {
 
 ## Repository Extensions
 
-Add custom queries by creating an interface and referencing it in `@Apized(extensions = ...)`:
+Add custom queries by creating an interface and referencing it in `@Apized(extensions = ...)`. As an application design preference, keep SQL and database access in repositories: behaviours, permission enrichers and controllers delegate to generated repositories or repository extensions. Expose primitive query methods from the repository; place authorization decisions and branching among queries in a service, policy, behaviour or enricher as appropriate. For fixed lookups such as owner/member existence, prefer derived methods or parameterized repository `@Query` methods over manually opening JDBC connections and building statements when they satisfy the requirements; preserve database-side authorization predicates and transaction and row-lock semantics. Verify execution during deserialization, concurrent updates, and cross-tenant access through HTTP rather than assuming a repository method or query automatically authorizes rows. Dynamic paginated LIST queries require separate row, count, search and sort verification. Name lifecycle handlers with a `Behaviour` suffix and permission enrichers with a `PermissionEnricher` suffix, following the target project's naming conventions.
 
 ```java
 @Apized.Extension(layer = Layer.REPOSITORY)
