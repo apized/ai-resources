@@ -102,30 +102,21 @@ ApizedContext.getSecurity().getUser().isAllowed("myapp.product.create");
 **Inferred (runtime) permissions** via three mechanisms:
 
 ### 1. @Owner
-For server-assigned ownership on a generated create endpoint, use a scalar owner ID. A relationship field such as `@ManyToOne User user`, even with `@JsonProperty(READ_ONLY)`, can cause Micronaut ModelSerde to bind a caller-provided UUID into `User` and reject the request with HTTP 400 **before** `preCreate` runs.
+
+Start with the existing model and permissions, not a custom behaviour or enricher. For a single owner, annotate the existing owner property and configure the required actions: the built-in owner permission enricher supplies the matching per-record permission. Do not duplicate that check in a `PermissionEnricher` or invent an ownership policy. Verify the installed version and test the actual access policy.
+
+In Apized 2.0.3, the owner enricher reads the first `@Owner` property found, comparing a UUID value or a `Model`'s ID with the authenticated user's ID for GET, UPDATE and DELETE. It does not populate that property. LIST and CREATE infer action permissions without checking a particular record; LIST is not thereby owner-filtered. The `actions` default includes all five actions, so specify only the intended actions.
 
 ```java
-@JsonIgnore                       // never supplied by or returned to callers
 @Owner(actions = { Action.GET })
-@Column(name = "user_id")         // explicit when the naming strategy is uncertain
-private UUID userId;
+private UUID userId; // an existing, appropriately populated owner property
 ```
 
-Set `userId` from the authenticated user in `preCreate` and mark `"userId"` touched. This scalar mapping normally uses the same snake-case `user_id` column as a relationship would, but verify or explicitly set `@Column(name = "user_id")` when changing mappings or using a non-default naming strategy. Use a relationship owner only after verifying that its exact framework/serde mapping safely rejects client input without attempting relationship deserialization.
+Determine separately how the owner is assigned and protected from client tampering. Reuse an existing trusted assignment when available. `BaseModel.createdBy` is populated on persistence, but is not itself annotated `@Owner` in 2.0.3; do not assume an inherited field can be annotated from a subclass. If the requirement specifically calls for a new server-assigned scalar owner and no existing mechanism supplies it, a `preCreate` behaviour may set the authenticated user ID and mark the property touched; test persisted assignment and spoofing attempts. In Micronaut, a relationship field such as `@ManyToOne User user`, even with `@JsonProperty(READ_ONLY)`, can attempt to deserialize a caller-provided UUID and fail before `preCreate`; verify the exact mapping and serde behavior. For a scalar mapping, explicitly set the column name when the naming strategy is uncertain.
 
-The `fields` value in `@Permission` supports a `"field.VALUE"` syntax to make permissions conditional on a field's current value:
+Membership is a separate policy: in 2.0.3 a single UUID/model owner check does not query membership tables. First check whether existing scoped permissions or another supported mechanism already supplies the required access. Only if the required policy is not covered, implement an appropriately scoped extension/enricher using the project's data-access conventions. Test an owner, a member who is not the owner, and an unrelated user, including denial and LIST behavior where applicable.
 
-```java
-// Owner can update the order, but only the listed fields, and status only when set to COMPLETE
-@Owner(
-  actions = { Action.LIST, Action.GET, Action.CREATE },
-  permissions = @Permission(
-    action = Action.UPDATE,
-    fields = { "status.COMPLETE", "orderItems", "customer", "paymentMethod", "metadata" }
-  )
-)
-private UUID owner;
-```
+**Field-scoped permissions:** In the inspected 2.0.3 enricher, the `permissions` fallback constructs field permissions without calling `currentUserIsOwner`, and does not filter entries by their declared action. Do not rely on that branch to enforce owner-only or action-specific restrictions without verifying the exact installed implementation and testing non-owner and cross-action denial. Use explicit authorization for the required policy if those tests fail.
 
 ### Security-sensitive generated model: one-time API key
 
@@ -226,6 +217,8 @@ End-to-end validation:
 5. Repeat secret-return and authorization checks via generated MCP tools, and confirm audit/event/log output contains no sensitive values.
 
 ### 2. PermissionEnricher (model-scoped)
+
+Use a custom enricher only for a policy not already supplied by `@Owner` or existing permissions. This illustrative owner check demonstrates the extension API; for ordinary single-owner access, use `@Owner` instead.
 
 **Micronaut:**
 ```java
