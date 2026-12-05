@@ -14,6 +14,8 @@ Generated endpoints support response field selection through `?fields=`. The gen
 | Pagination | `?page=1&pageSize=50` | page is 1-based; default pageSize is 50, capped by `maxPageSize` on `@Apized` |
 | Sorting | `?sort=field>,other<` | `>` = ASC, `<` = DESC; comma-separated; default ASC if no suffix |
 
+**PostgreSQL metadata search safety:** The [2.0.6 Micronaut source](https://github.com/apized/apized/blob/2.0.6/micronaut/micronaut-core/src/main/java/org/apized/micronaut/server/mvc/RepositoryHelper.java) concatenates the metadata search value into SQL in `postgresMetadataQuery`, rather than binding it as a parameter. Treat untrusted metadata search as potentially SQL-injectable; inspect the actual resolved artifact and query path, and preserve existing restrictions until a safe parameterized implementation and adversarial tests are verified. Do not infer that ordinary search is safe merely because this specific issue concerns metadata.
+
 Search operators for `?search=`: `=` (eq), `!=` (ne), `~=` (like/contains), `>` (gt), `>=` (gte), `<` (lt), `<=` (lte), `<>` (in — e.g. `status<>ACTIVE,PENDING`), `<!>` (nin — e.g. `status<!>DRAFT,CANCELLED`). Multiple search terms are comma-separated.
 
 Model drilling and response field selection apply to generated responses, including GET and PUT. For updates, the JSON body—not `?fields=`—determines the fields considered changed.

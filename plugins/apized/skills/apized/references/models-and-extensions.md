@@ -38,7 +38,7 @@ public class Product extends BaseModel {
 - An owning-side `@ManyToMany` relationship (`mappedBy` absent) is reconciled automatically when that relationship is included in the create/update body: Apized computes join-table additions and removals from the submitted collection. Verify ownership and cascade configuration before relying on this: `CascadeType.ALL`/`REMOVE` can delete removed related models, and `@OneToMany(orphanRemoval = true)` can delete detached children.
 - `mcp` — when `true` (default), generates a `{Type}McpTools` bean that exposes all enabled CRUD operations as MCP tool calls. Set `mcp = false` to suppress generation for a specific model. Requires `micronaut-mcp` / `spring-mcp` on the classpath to activate.
 - `extensions` accepts an array — pass multiple extension classes: `extensions = {RepoExtension.class, ServiceExtension.class}`.
-- Use `scope` in `@Apized` to define the parent model and establish a hierarchy (used for endpoint URL nesting and integration test tooling):
+- Use `scope` in `@Apized` to define the parent model and establish a hierarchy (used for endpoint URL nesting and integration test tooling). The inspected Micronaut and Spring deserializers also resolve a matching parent property from the request path or nested context; check the target mapping and version before adding custom parent assignment. Body processing follows scope resolution, so test conflicting parent values and cross-scope access rather than treating scope as proof of authorization or immutable association:
 
 ```java
 @Entity
@@ -92,6 +92,8 @@ public interface ProductRepositoryExtension {
   Page<Product> findByPriceGreaterThan(BigDecimal price, Pageable pageable);
 }
 ```
+
+Before proposing a framework predicate hook or custom controller for row-scoped LIST, investigate a repository extension and inspect the generated controller, service, repository and every exposed overload. A reported isolated Micronaut 2.0.6 consumer experiment overriding the paginated repository list retained the generated HTTP path and passed that consumer's suite, but hardcoded the slug and generated an additional public five-argument service delegation; it is feasibility evidence, not a production recipe. Establish safe access to configured `apized.slug`, test a non-default slug, and verify dispatch, interception and fail-closed authorization for every overload and caller. Apply the same row policy to count and content before pagination; preserve automatic scope/owner restrictions, search and sorting only where verified safe. See [Security](security.md#1-owner) and [Testing](testing.md).
 
 Use `exclude` to suppress generated methods you don't want (works on any layer):
 ```java
@@ -160,7 +162,7 @@ public void preUpdate(Execution<Order> execution, UUID id, Order input) {
 
 ### Generated CRUD and behaviour-owned fields
 
-Generated create/update flows persist only properties tracked as touched. If a `preCreate` or `preUpdate` behaviour supplies a value that was not in the client body, set the value **and** mark its Java/serialized property name as touched. For several values, `addAll` keeps the intent explicit:
+Generated create/update paths use touched-property tracking; its persistence effects depend on the version, engine and path, so do not assume every untouched value is discarded. If a `preCreate` or `preUpdate` behaviour supplies a persisted value that was not in the client body, set the value **and** mark its Java/serialized property name as touched, then verify the persisted result. For several values, `addAll` keeps the intent explicit:
 
 ```java
 @Override
