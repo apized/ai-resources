@@ -105,7 +105,9 @@ ApizedContext.getSecurity().getUser().isAllowed("myapp.product.create");
 
 Start with the existing model and permissions, not a custom behaviour or enricher. For a single owner, annotate the existing owner property and configure the required actions: the built-in owner permission enricher supplies the matching per-record permission. Do not duplicate that check in a `PermissionEnricher` or invent an ownership policy. Verify the installed version and test the actual access policy.
 
-In Apized 2.0.3, the owner enricher reads the first `@Owner` property found, comparing a UUID value or a `Model`'s ID with the authenticated user's ID for GET, UPDATE and DELETE. It does not populate that property. LIST and CREATE infer action permissions without checking a particular record; LIST is not thereby owner-filtered. The `actions` default includes all five actions, so specify only the intended actions.
+In Apized 2.0.3, the owner enricher reads the first `@Owner` property found, comparing a UUID value or a `Model`'s ID with the authenticated user's ID for GET, UPDATE and DELETE. It does not populate that property. LIST and CREATE infer action permissions without checking a particular record. The `actions` default includes all five actions, so specify only the intended actions.
+
+Generated LIST queries apply automatic owner and scoped-parent filters in the inspected Micronaut `RepositoryHelper` and Spring `CriteriaHelper` (verified against 2.0.3). A model-wide GET permission bypasses the relevant owner filter; `skipAutoFilters = true` bypasses automatic filters. Inspect the target project's generated path, framework implementation and mapping, then test owner, other user, and privileged access before adding custom query logic. These filters compare owner properties to the current user; do not assume they implement an arbitrary membership policy.
 
 ```java
 @Owner(actions = { Action.GET })
@@ -212,7 +214,7 @@ End-to-end validation:
 
 1. Authenticate an authorized creator and `POST /apiKeys` with only `{ "name": "automation" }`. Assert a persisted ID and a one-time `key`, with no `userId` or `secretHash` in the response.
 2. Read the row through test-only support to verify `user_id` and `secret_hash` were persisted; authenticate using the returned key through the real resolver. A direct behaviour unit test cannot prove touched-field persistence.
-3. GET/LIST (including `?fields=key,secretHash,userId`) must never expose the secret or hash. A null or omitted `key` is acceptable on later reads. Enforce owner-scoped LIST with a query/filter or explicit authorization policy; do not assume GET ownership automatically filters every collection.
+3. GET/LIST (including `?fields=key,secretHash,userId`) must never expose the secret or hash. A null or omitted `key` is acceptable on later reads. Verify the generated owner auto-filter and its permission bypass conditions on LIST; see the ownership guidance above.
 4. Verify foreign-owner GET/DELETE, malformed/missing credentials, and client attempts to set `userId`, `secretHash`, or `key` cannot grant access or override server-derived values. DELETE must revoke subsequent authentication; UPDATE must not be exposed.
 5. Repeat secret-return and authorization checks via generated MCP tools, and confirm audit/event/log output contains no sensitive values.
 
